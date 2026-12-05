@@ -15,12 +15,7 @@ function persistListings() {
   saveToStorage(STORAGE_KEYS.listings, listings);
 }
 
-/** "$45.00", or "Free" when the price is 0. */
-function formatPrice(price) {
-  return price > 0
-    ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price)
-    : "Free";
-}
+// formatPrice() is shared with the home page, so it lives in main.js.
 
 /* --------------------------------------------------------------------------
    Rendering

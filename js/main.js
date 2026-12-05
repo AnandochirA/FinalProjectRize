@@ -3,10 +3,11 @@
    --------------------------------------------------------------------------
    Loaded on every page after data.js. Provides:
    - localStorage helpers (safe read/write)
-   - date/time formatting helpers
+   - date/time and price formatting helpers
    - shared data accessors (events, listings, dining status)
    - an accessible "announce" helper for screen readers
-   - dark-mode toggle and footer year
+   - the dark-mode toggle button behavior
+   The navbar and footer markup themselves come from components.js.
    ========================================================================== */
 
 /** Keys used for everything the app saves in the browser. */
@@ -116,6 +117,13 @@ function timeAgo(timestamp) {
   return "just now";
 }
 
+/** 45 -> "$45.00", 1200 -> "$1,200.00", 0 -> "Free". Used by the Exchange and home page. */
+function formatPrice(price) {
+  return price > 0
+    ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price)
+    : "Free";
+}
+
 /* --------------------------------------------------------------------------
    Shared data accessors
    -------------------------------------------------------------------------- */
@@ -193,8 +201,9 @@ function announce(message) {
 
 /* --------------------------------------------------------------------------
    Theme (light / dark) toggle
-   The saved theme is applied early by an inline script in each page's
-   <head> to avoid a flash of the wrong theme; this wires up the button.
+   The saved theme is applied early by components.js (loaded in each page's
+   <head>) to avoid a flash of the wrong theme. The button itself is part of
+   <site-header>; this function wires it up.
    -------------------------------------------------------------------------- */
 
 function initThemeToggle() {
@@ -226,9 +235,6 @@ function initThemeToggle() {
 
 document.addEventListener("DOMContentLoaded", () => {
   initThemeToggle();
-
-  const year = document.getElementById("year");
-  if (year) year.textContent = new Date().getFullYear();
 
   // Fill any element marked with data-campus-name with the configured name.
   document.querySelectorAll("[data-campus-name]").forEach((el) => {

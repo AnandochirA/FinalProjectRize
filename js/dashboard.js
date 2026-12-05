@@ -99,7 +99,7 @@ async function loadWeather(unit) {
       <div class="alert alert-warning mb-0" role="alert">
         <p class="mb-2"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
           We couldn't load the weather right now.</p>
-        <button type="button" class="btn btn-sm btn-outline-dark" id="retryWeather">Try again</button>
+        <button type="button" class="btn btn-sm btn-primary" id="retryWeather">Try again</button>
       </div>`;
     document.getElementById("retryWeather").addEventListener("click", () => loadWeather(unit));
   } finally {
@@ -171,8 +171,14 @@ function weatherTip(current, daily, unit) {
 /** Next four upcoming events (seed + user-created). */
 function renderUpcomingEvents() {
   const list = document.getElementById("upcomingList");
-  const today = toISODate(new Date());
-  const upcoming = getAllEvents().filter((e) => e.date >= today).slice(0, 4);
+  const now = new Date();
+  const today = toISODate(now);
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+  // Future days, plus anything today that hasn't finished yet.
+  const upcoming = getAllEvents()
+    .filter((e) => e.date > today || (e.date === today && (!e.end || toMinutes(e.end) > nowMinutes)))
+    .slice(0, 4);
 
   if (upcoming.length === 0) {
     list.innerHTML = '<li class="list-group-item">No upcoming events. <a href="events.html">Add one</a>!</li>';
@@ -234,7 +240,7 @@ function renderLatestListings() {
         <span class="fw-semibold d-block">${escapeHTML(l.title)}</span>
         <span class="small text-body-secondary">${LISTING_CATEGORIES[l.category] || "Other"} · ${timeAgo(l.postedAt)}</span>
       </span>
-      <span class="fw-bold text-brand">${l.price > 0 ? `$${Number(l.price).toFixed(2)}` : "Free"}</span>
+      <span class="fw-bold text-brand">${formatPrice(l.price)}</span>
     </li>`).join("");
 }
 
