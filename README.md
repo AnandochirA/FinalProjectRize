@@ -1,4 +1,4 @@
-# CampusHub — Campus Life Super App
+# CampusHub — Campus Life Super App -- Final Submission
 
 - **Live site:** https://anandochira.github.io/FinalProjectRize/
 - **Repository:** https://github.com/AnandochirA/FinalProjectRize
