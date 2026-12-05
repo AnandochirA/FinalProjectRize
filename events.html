@@ -11,44 +11,12 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="css/styles.css">
 
-  <script>
-    // Apply the saved (or system) color theme before the page paints to avoid a flash.
-    try {
-      const saved = JSON.parse(localStorage.getItem("campushub.theme"));
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      document.documentElement.setAttribute("data-bs-theme", saved || (prefersDark ? "dark" : "light"));
-    } catch (e) { /* storage unavailable: keep light theme */ }
-  </script>
+  <!-- Shared layout: applies the saved theme early and defines <site-header> / <site-footer> -->
+  <script src="js/components.js"></script>
 </head>
 <body>
-  <a class="visually-hidden-focusable skip-link" href="#main">Skip to main content</a>
-
-  <header>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-brand sticky-top" aria-label="Main navigation">
-      <div class="container">
-        <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
-          <img src="assets/img/logo.svg" alt="" width="34" height="34">
-          <span>CampusHub</span>
-        </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-                aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
-          <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="mainNav">
-          <ul class="navbar-nav ms-auto gap-lg-1">
-            <li class="nav-item"><a class="nav-link" href="index.html"><i class="bi bi-house-door" aria-hidden="true"></i> Home</a></li>
-            <li class="nav-item"><a class="nav-link active" aria-current="page" href="events.html"><i class="bi bi-calendar-event" aria-hidden="true"></i> Events</a></li>
-            <li class="nav-item"><a class="nav-link" href="dining.html"><i class="bi bi-cup-hot" aria-hidden="true"></i> Dining</a></li>
-            <li class="nav-item"><a class="nav-link" href="map.html"><i class="bi bi-map" aria-hidden="true"></i> Campus Map</a></li>
-            <li class="nav-item"><a class="nav-link" href="marketplace.html"><i class="bi bi-shop" aria-hidden="true"></i> Exchange</a></li>
-          </ul>
-          <button id="themeToggle" class="btn btn-outline-light btn-sm ms-lg-3 my-2 my-lg-0" type="button" aria-pressed="false">
-            <i class="bi bi-moon-stars" aria-hidden="true"></i><span class="ms-1">Dark mode</span>
-          </button>
-        </div>
-      </div>
-    </nav>
-  </header>
+  <!-- Skip link + navbar, rendered by js/components.js -->
+  <site-header page="events"></site-header>
 
   <main id="main" tabindex="-1">
     <div class="page-header">
@@ -109,8 +77,17 @@
               </div>
             </div>
             <div class="card-body p-2 p-sm-3">
+              <!-- Holiday API status: spinner while loading, then success or error + retry (events.js) -->
+              <div class="holiday-status small mb-2" id="holidayStatusBar" tabindex="-1">
+                <span id="holidayStatus" role="status">
+                  <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                  Loading public holidays…
+                </span>
+                <button type="button" class="btn btn-sm btn-outline-primary d-none" id="retryHolidays">
+                  <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Try again
+                </button>
+              </div>
               <div id="calendar"><!-- calendar table rendered by events.js --></div>
-              <p class="small text-body-secondary mt-2 mb-0" id="holidayStatus" aria-live="polite"></p>
             </div>
           </div>
         </section>
@@ -192,12 +169,8 @@
     </div>
   </div>
 
-  <footer class="site-footer mt-5 py-4">
-    <div class="container d-flex flex-column flex-md-row justify-content-between gap-2">
-      <p class="mb-0">&copy; <span id="year">2026</span> CampusHub · Built for students.</p>
-      <p class="mb-0 small">Holiday data from <a href="https://date.nager.at/">Nager.Date</a>.</p>
-    </div>
-  </footer>
+  <!-- Footer, rendered by js/components.js -->
+  <site-footer page="events"></site-footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="js/data.js"></script>

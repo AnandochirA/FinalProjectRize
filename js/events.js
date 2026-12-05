@@ -3,7 +3,8 @@
    --------------------------------------------------------------------------
    - Month calendar grid with event dots (click a day to see its events)
    - Agenda list with search, category, "saved only" and holiday filters
-   - Public holidays loaded live from the Nager.Date API (no API key)
+   - Public holidays loaded live from the Nager.Date API (no API key), with
+     a visible loading / loaded / error status, a timeout and a retry button
    - Save/bookmark events and add your own events (stored in localStorage)
    ========================================================================== */
 
@@ -20,7 +21,12 @@ const state = {
 
 /** Holidays fetched from the API, cached per year: { 2026: [...], 2027: [...] } */
 const holidayCache = {};
-const holidayRequests = {}; // in-flight requests, so a year is only fetched once
+const holidayRequests = {};      // in-flight requests, so a year is only fetched once
+const holidayErrors = new Set(); // years whose last request failed (offered a retry)
+let holidaysUpdatedAt = null;    // time of the last successful response
+
+/** Give up on a holiday request after this long, so the spinner never hangs. */
+const HOLIDAY_TIMEOUT_MS = 10000;
 
 /** IDs of events the user bookmarked. */
 let savedIds = new Set(loadFromStorage(STORAGE_KEYS.savedEvents, []));
@@ -31,6 +37,45 @@ let savedIds = new Set(loadFromStorage(STORAGE_KEYS.savedEvents, []));
    Endpoint: GET /api/v3/PublicHolidays/{year}/{countryCode}
    -------------------------------------------------------------------------- */
 
+/** [2026, 2027] -> "2026 and 2027" */
+function formatYears(years) {
+  return new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(years.map(String));
+}
+
+/**
+ * Shows the user what the holiday API is doing right now:
+ *  - loading: spinner + which year(s) are being fetched
+ *  - error:   warning + a "Try again" button
+ *  - ready:   which years are loaded and when
+ * The text sits in a role="status" live region, so screen readers hear
+ * each change too. Called whenever a request starts or finishes.
+ */
+function renderHolidayStatus() {
+  const status = document.getElementById("holidayStatus");
+  const bar = document.getElementById("holidayStatusBar");
+  const retry = document.getElementById("retryHolidays");
+
+  const loading = Object.keys(holidayRequests).map(Number);
+  const failed = [...holidayErrors].sort();
+  const loaded = Object.keys(holidayCache).map(Number);
+
+  bar.classList.toggle("is-loading", loading.length > 0);
+  bar.classList.toggle("is-error", loading.length === 0 && failed.length > 0);
+  retry.classList.toggle("d-none", loading.length > 0 || failed.length === 0);
+
+  if (loading.length) {
+    status.innerHTML = `<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Loading public holidays for ${formatYears(loading)}…`;
+  } else if (failed.length) {
+    status.innerHTML = `<i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+      Public holidays for ${formatYears(failed)} couldn't be loaded. Campus events are still shown.`;
+  } else if (loaded.length) {
+    const time = holidaysUpdatedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    status.innerHTML = `<i class="bi bi-check-circle" aria-hidden="true"></i>
+      Public holidays for ${formatYears(loaded)} loaded live from the Nager.Date API at ${time}.`;
+  }
+}
+
 /**
  * Loads public holidays for a year (once) and converts them into the same
  * shape as campus events so the calendar can treat them identically.
@@ -39,10 +84,14 @@ function fetchHolidays(year) {
   if (holidayCache[year]) return Promise.resolve(holidayCache[year]);
   if (holidayRequests[year]) return holidayRequests[year];
 
-  const status = document.getElementById("holidayStatus");
   const url = `https://date.nager.at/api/v3/PublicHolidays/${year}/${CAMPUS.countryCode}`;
 
-  holidayRequests[year] = fetch(url)
+  // Abort the request if the API doesn't answer in time.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), HOLIDAY_TIMEOUT_MS);
+
+  holidayErrors.delete(year);
+  holidayRequests[year] = fetch(url, { signal: controller.signal })
     .then((response) => {
       if (!response.ok) throw new Error(`Holiday API responded with ${response.status}`);
       return response.json();
@@ -64,19 +113,31 @@ function fetchHolidays(year) {
             : "Check the academic calendar for class schedule changes.",
           isHoliday: true
         }));
-      status.textContent = "Public holidays loaded live from the Nager.Date API.";
+      holidaysUpdatedAt = new Date();
       return holidayCache[year];
     })
     .catch((error) => {
+      // Network error, bad status or timeout: remember it so we can offer a retry.
       console.error("Holiday request failed:", error);
-      status.textContent = "Public holidays couldn't be loaded right now. Campus events are still shown.";
+      holidayErrors.add(year);
       return [];
     })
     .finally(() => {
+      clearTimeout(timer);
       delete holidayRequests[year];
+      renderHolidayStatus();
     });
 
+  renderHolidayStatus(); // show the loading spinner straight away
   return holidayRequests[year];
+}
+
+/** "Try again" button: re-request every year that failed, then redraw. */
+function retryHolidays() {
+  const years = [...holidayErrors];
+  Promise.all(years.map(fetchHolidays)).then(renderAll);
+  // The button hides while loading, so keep keyboard focus nearby (on the status bar).
+  document.getElementById("holidayStatusBar").focus();
 }
 
 /* --------------------------------------------------------------------------
@@ -468,6 +529,9 @@ function setupListeners() {
     state.selectedDate = null;
     renderAll();
   });
+
+  // Retry the holiday API after a failed or timed-out request.
+  document.getElementById("retryHolidays").addEventListener("click", retryHolidays);
 
   // Save / delete buttons inside the agenda (event delegation).
   document.getElementById("agendaList").addEventListener("click", (e) => {
