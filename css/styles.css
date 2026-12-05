@@ -66,6 +66,13 @@
 .cat-transport  { --cat-color: #475569; }
 
 /* ---------- 2. Base + accessibility ---------- */
+
+/* Leave room for the sticky navbar when the browser scrolls something into
+   view (skip link, focused headings, the map on mobile), so it isn't hidden. */
+html {
+  scroll-padding-top: 5rem;
+}
+
 body {
   background-color: var(--ch-page-bg);
   min-height: 100vh;
@@ -128,6 +135,23 @@ main {
 }
 
 /* ---------- 3. Shared layout ---------- */
+
+/* Shared header/footer Web Components (rendered by js/components.js).
+   Custom elements are inline by default, so make them blocks. The sticky
+   rule goes on <site-header> itself: a sticky element can only stick inside
+   its parent, and the parent here is <body>, which spans the whole page. */
+site-header {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 1020; /* same layer as Bootstrap's .sticky-top; modals sit above */
+}
+
+site-footer {
+  display: block;
+  flex-shrink: 0;
+}
+
 .bg-brand {
   background-color: var(--ch-brand-dark) !important;
 }
@@ -286,7 +310,6 @@ main {
 .site-footer {
   background-color: var(--ch-brand-dark);
   color: rgba(255, 255, 255, 0.9);
-  flex-shrink: 0;
 }
 
 .site-footer a {
@@ -367,6 +390,28 @@ main {
 
 .calendar-table th abbr {
   text-decoration: none;
+}
+
+/* Holiday API status bar above the calendar (loading / loaded / error) */
+.holiday-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  min-height: 2.25rem; /* keeps the calendar from jumping as the message changes */
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.65rem;
+  background-color: var(--ch-muted-surface);
+  color: var(--bs-secondary-color);
+}
+
+.holiday-status.is-loading {
+  color: var(--bs-body-color);
+}
+
+.holiday-status.is-error {
+  background-color: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
 }
 
 .calendar-table td {
@@ -602,6 +647,18 @@ details > summary {
   font-size: 0.9rem;
 }
 
+/* Leaflet popups are always white, which made the light-gray dark-mode
+   text inside them unreadable. Give them the dark surface in dark mode. */
+[data-bs-theme="dark"] .leaflet-popup-content-wrapper,
+[data-bs-theme="dark"] .leaflet-popup-tip {
+  background-color: var(--ch-surface);
+  color: var(--bs-body-color);
+}
+
+[data-bs-theme="dark"] .leaflet-container a.leaflet-popup-close-button {
+  color: #c0c4d6;
+}
+
 /* ---------- 4e. Marketplace ---------- */
 .listing-card {
   height: 100%;
@@ -671,6 +728,13 @@ details > summary {
   /* Compact calendar: number only, dots shrink */
   .calendar-table td {
     padding: 0.1rem;
+  }
+
+  /* Narrow columns: stop weekday names like "MON" breaking onto two lines */
+  .calendar-table th {
+    padding: 0.35rem 0;
+    font-size: 0.7rem;
+    letter-spacing: 0;
   }
 
   .calendar-day {

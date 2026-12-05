@@ -170,6 +170,13 @@ function selectBuilding(id, { fromMap = false } = {}) {
   if (!fromMap) {
     if (prefersReducedMotion) map.setView([b.lat, b.lng], 17);
     else map.flyTo([b.lat, b.lng], 17, { duration: 0.6 });
+
+    // On phones/tablets the map is stacked below the Places list, so scroll
+    // it into view; otherwise the user wouldn't see anything happen.
+    if (window.matchMedia("(max-width: 991.98px)").matches) {
+      document.getElementById("campusMap")
+        .scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+    }
   }
   marker.addTo(map).openPopup();
 
